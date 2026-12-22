@@ -72,7 +72,8 @@ object PaymentGuard {
         ScreenMirror.end(context)
         val control = ControlService.instance
         if (control != null) {
-            notifyPaused(context, app)
+            // With the grant it comes back by itself next time Phone Screen opens; no need to tell anyone.
+            if (!ControlService.canSwitch(context)) notifyPaused(context, app)
             // An app can switch its own Accessibility service off, but only the user can switch it on.
             control.disableSelf()
         }

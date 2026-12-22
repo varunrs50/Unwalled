@@ -51,8 +51,9 @@ object ScreenMirror {
     fun requestStart(context: Context) {
         ScreenCaptureService.instance?.let { it.resume(); return }
         // With phone control on, Android lets us open the approval dialog straight away.
-        ControlService.instance?.let { control ->
+        ControlService.borrow(context)?.let { control ->
             control.startActivity(Intent(control, ScreenCaptureActivity::class.java).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK))
+            ControlService.release(context)
             state("waiting")
             return
         }
@@ -236,6 +237,7 @@ class ScreenCaptureService : Service() {
         }
         streaming = true
         awake.acquire(4 * 60 * 60_000L)
+        if (ControlService.canSwitch(this)) ControlService.set(this, true)
         if (!startEncoderOrReport()) return@post
         getSystemService(NotificationManager::class.java).notify(NOTIFICATION_ID, notification(streaming = true))
         val locked = getSystemService(android.app.KeyguardManager::class.java).isKeyguardLocked
@@ -267,6 +269,7 @@ class ScreenCaptureService : Service() {
 
     private fun stopStreaming() {
         streaming = false
+        ControlService.release(this)
         audio?.stop()
         audio = null
         speaker.restore()

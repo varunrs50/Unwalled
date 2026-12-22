@@ -23,6 +23,8 @@ class ControlService : AccessibilityService() {
     override fun onServiceConnected() {
         instance = this
         Log.i(TAG, "Phone control is on")
+        // Switched on for a running Phone Screen: tell the Mac clicks work now.
+        if (ScreenCaptureService.instance?.streaming == true) ScreenMirror.state("running")
     }
 
     override fun onDestroy() {
@@ -174,5 +176,39 @@ class ControlService : AccessibilityService() {
             val me = ComponentName(context, ControlService::class.java)
             return enabled.split(':').any { ComponentName.unflattenFromString(it) == me }
         }
+
+        /**
+         * Switches phone control on or off without the user, which Android allows only with
+         * WRITE_SECURE_SETTINGS (granted once over adb). Returns false when Android refused.
+         */
+        fun canSwitch(context: Context) =
+            context.checkSelfPermission(android.Manifest.permission.WRITE_SECURE_SETTINGS) == android.content.pm.PackageManager.PERMISSION_GRANTED
+
+        /**
+         * The running service, switching phone control on for a moment if Unwalled may (blocks up to
+         * 2 s, so not on the main thread). Pair with [release]. Null when it's off and can't be switched.
+         */
+        fun borrow(context: Context): ControlService? {
+            instance?.let { return it }
+            if (!canSwitch(context) || !set(context, true)) return null
+            repeat(20) { instance?.let { return it }; Thread.sleep(100) }
+            return instance
+        }
+
+        /** With the grant, phone control is only on while Phone Screen streams, so payment apps don't see it. */
+        fun release(context: Context) {
+            if (canSwitch(context) && ScreenCaptureService.instance?.streaming != true && isEnabled(context)) set(context, false)
+        }
+
+        fun set(context: Context, on: Boolean): Boolean = runCatching {
+            val resolver = context.contentResolver
+            val me = ComponentName(context, ControlService::class.java)
+            val others = Settings.Secure.getString(resolver, Settings.Secure.ENABLED_ACCESSIBILITY_SERVICES).orEmpty()
+                .split(':').filter { it.isNotBlank() && ComponentName.unflattenFromString(it) != me }
+            val services = if (on) others + me.flattenToString() else others
+            Settings.Secure.putString(resolver, Settings.Secure.ENABLED_ACCESSIBILITY_SERVICES, services.joinToString(":"))
+            if (on) Settings.Secure.putInt(resolver, Settings.Secure.ACCESSIBILITY_ENABLED, 1)
+            true
+        }.onFailure { Log.i(TAG, "Can't switch phone control ${if (on) "on" else "off"}: ${it.message}") }.getOrDefault(false)
     }
 }

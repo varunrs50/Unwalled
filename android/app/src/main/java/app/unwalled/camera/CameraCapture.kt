@@ -38,7 +38,11 @@ object CameraCapture {
             .putExtra(CameraCaptureActivity.EXTRA_MODE, mode)
             .addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)
         // With phone control on, Android lets us open the camera straight away.
-        ControlService.instance?.let { it.startActivity(open); return }
+        ControlService.borrow(context)?.let {
+            it.startActivity(open)
+            ControlService.release(context)
+            return
+        }
         val nm = context.getSystemService(NotificationManager::class.java)
         nm.createNotificationChannel(NotificationChannel(CHANNEL, "Insert from Phone", NotificationManager.IMPORTANCE_HIGH))
         nm.notify(PROMPT_ID, Notification.Builder(context, CHANNEL)

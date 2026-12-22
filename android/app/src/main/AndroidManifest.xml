@@ -15,6 +15,8 @@
     <uses-permission android:name="android.permission.WAKE_LOCK" />
     <!-- Phone sound in Phone Screen: Android's playback capture needs it, though no microphone is used. -->
     <uses-permission android:name="android.permission.RECORD_AUDIO" />
+    <!-- Optional, granted once over adb: lets Unwalled switch its phone control on only while Phone Screen is open. -->
+    <uses-permission android:name="android.permission.WRITE_SECURE_SETTINGS" tools:ignore="ProtectedPermissions" />
     <uses-permission android:name="android.permission.POST_NOTIFICATIONS" />
     <uses-permission android:name="android.permission.RECEIVE_BOOT_COMPLETED" />
     <uses-permission android:name="android.permission.REQUEST_IGNORE_BATTERY_OPTIMIZATIONS" />

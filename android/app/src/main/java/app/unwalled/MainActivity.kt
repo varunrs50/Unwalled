@@ -266,7 +266,10 @@ private fun PairedContent(macName: String, connected: Boolean, resumeTick: Int, 
         SmsBridge.PERMISSIONS.all { context.checkSelfPermission(it) == PackageManager.PERMISSION_GRANTED }
     }
 
-    val controlOn = remember(resumeTick) { app.unwalled.mirror.ControlService.isEnabled(context) }
+    // With the one-time grant Unwalled switches it on for Phone Screen itself, so there's nothing to do.
+    val controlOn = remember(resumeTick) {
+        app.unwalled.mirror.ControlService.isEnabled(context) || app.unwalled.mirror.ControlService.canSwitch(context)
+    }
     val clipTileAdded = remember(resumeTick) { context.getSharedPreferences("ui", Context.MODE_PRIVATE).getBoolean("clipTile", false) }
     val autoClip = remember(resumeTick) { ClipWatcher.canRun(context) }
     val activity = context as? android.app.Activity

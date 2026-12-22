@@ -90,6 +90,8 @@ class LinkService : Service() {
         files = FileTransfer(this)
         photos = PhotosBridge(this)
         clipWatcher = app.unwalled.extras.ClipWatcher(this)
+        // With the one-time grant, phone control starts off and only comes on for Phone Screen.
+        app.unwalled.mirror.ControlService.release(this)
         appList = app.unwalled.mirror.AppList(this)
         getSystemService(NotificationManager::class.java).createNotificationChannel(
             NotificationChannel(CHANNEL, "Connection to Mac", NotificationManager.IMPORTANCE_MIN)
